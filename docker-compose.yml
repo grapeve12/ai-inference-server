@@ -1,21 +1,41 @@
 services:
-
   postgres:
-
     image: postgres:17
-
     container_name: ai-job-postgres
-
     environment:
       POSTGRES_DB: ai_job_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_job_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: python:3.13-slim
+    container_name: ai-inference-server
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ai_job_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    command: >
+      sh -c "pip install --no-cache-dir -e . && uvicorn main:app --host 0.0.0.0 --port 8000"
+    restart: unless-stopped
 
 volumes:
   postgres_data:

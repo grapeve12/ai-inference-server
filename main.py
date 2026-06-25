@@ -6,15 +6,13 @@ from src.db.session import engine
 from src.models.user import User
 from src.models.job import Job
 
-# user api 등록
+# api 등록
 from src.api.user import router as user_router
+from src.api.job import router as job_router
 
 Base.metadata.create_all(engine)
 
 app = FastAPI()
 
 app.include_router(user_router)
-
-@app.get("/")
-def health():
-    return {"status": "ok"}
+app.include_router(job_router)

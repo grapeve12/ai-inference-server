@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from src.db.session import SessionLocal
 
 
-def get_db() -> Session:
+def get_db():
     
     """DB Session을 생성하고 반환하는 의존성 함수
     
