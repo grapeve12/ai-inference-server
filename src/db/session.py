@@ -1,3 +1,5 @@
+# DB와의 모든 상호작용을 처리하는 세션을 생성하는 모듈
+
 from dotenv import load_dotenv
 
 from sqlalchemy import create_engine
@@ -15,8 +17,6 @@ DATABASE_URL = (
     f"{os.getenv('DB_PORT')}/"
     f"{os.getenv('DB_NAME')}"
 )
-
-print(DATABASE_URL)
 
 engine = create_engine(
     DATABASE_URL,
