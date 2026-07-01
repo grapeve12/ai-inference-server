@@ -1,7 +1,12 @@
-from fastapi import APIRouter, Depends, status
+import json
+
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
+from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
 from src.db.dependency import get_db
+from src.pubsub.job_event_publisher import JobEventPublisher
+from src.pubsub.job_event_subscriber import subscribe_job_events
 from src.queue.redis_queue import RedisJobQueue, redis_client
 from src.repositories.job import JobRepository
 from src.repositories.user import UserRepository
@@ -15,11 +20,16 @@ def get_job_queue() -> RedisJobQueue:
     return RedisJobQueue(redis_client)
 
 
+def get_job_publisher() -> JobEventPublisher:
+    return JobEventPublisher(redis_client)
+
+
 def get_job_service(
     db: Session = Depends(get_db),
     queue: RedisJobQueue = Depends(get_job_queue),
+    publisher: JobEventPublisher = Depends(get_job_publisher),
 ) -> JobService:
-    return JobService(JobRepository(db), UserRepository(db), queue)
+    return JobService(JobRepository(db), UserRepository(db), queue, publisher)
 
 
 @router.post("", response_model=JobResponse, status_code=status.HTTP_201_CREATED)
@@ -45,3 +55,21 @@ def update_job(job_id: int, job: JobUpdate, service: JobService = Depends(get_jo
 @router.delete("/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_job(job_id: int, service: JobService = Depends(get_job_service)):
     service.delete_job(job_id)
+
+
+@router.get("/{job_id}/events")
+async def stream_job_events(
+    job_id: int,
+    request: Request,
+    service: JobService = Depends(get_job_service),
+):
+    service.get_job(job_id)  # Job 존재 여부 검증
+
+    async def event_generator():
+        async for event in subscribe_job_events(job_id, request):
+            if event is None:
+                yield ServerSentEvent(comment="heartbeat")
+            else:
+                yield ServerSentEvent(data=json.dumps(event))
+
+    return EventSourceResponse(event_generator())

@@ -1,5 +1,6 @@
 # Handles business logic for Job resources, including state transition validation.
 from src.models.job import Job, JobStatus
+from src.pubsub.job_event_publisher import JobEventPublisher
 from src.queue.base import JobQueue
 from src.repositories.job import JobRepository
 from src.repositories.user import UserRepository
@@ -9,10 +10,17 @@ from src.services.job_state_machine import validate_transition
 
 
 class JobService:
-    def __init__(self, job_repo: JobRepository, user_repo: UserRepository, job_queue: JobQueue):
+    def __init__(
+        self,
+        job_repo: JobRepository,
+        user_repo: UserRepository,
+        job_queue: JobQueue,
+        publisher: JobEventPublisher | None = None,
+    ):
         self.job_repo = job_repo
         self.user_repo = user_repo
         self.job_queue = job_queue
+        self.publisher = publisher
 
     def create_job(self, data: JobCreate) -> Job:
         if not self.user_repo.get_by_id(data.user_id):
@@ -38,7 +46,12 @@ class JobService:
         current_status = JobStatus(job.status)
         validate_transition(current_status, data.status)
 
-        return self.job_repo.update_status(job, data.status)
+        updated = self.job_repo.update_status(job, data.status)
+
+        if self.publisher is not None:
+            self.publisher.publish(job_id, data.status)
+
+        return updated
 
     def increment_retry_count(self, job_id: int) -> Job:
         job = self.job_repo.get_by_id(job_id)
