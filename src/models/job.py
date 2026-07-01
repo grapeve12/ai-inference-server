@@ -13,6 +13,7 @@ class JobStatus(str, Enum):
     RUNNING = "RUNNING"
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
 
 
 class Job(Base):
@@ -28,3 +29,5 @@ class Job(Base):
     )
 
     status: Mapped[str]
+
+    retry_count: Mapped[int] = mapped_column(default=0)

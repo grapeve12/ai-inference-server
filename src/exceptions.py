@@ -15,3 +15,8 @@ class NotFoundError(AppError):
 class DuplicateError(AppError):
     def __init__(self, detail: str):
         super().__init__(detail, status.HTTP_400_BAD_REQUEST)
+
+
+class InvalidStateTransitionError(AppError):
+    def __init__(self, detail: str):
+        super().__init__(detail, status.HTTP_409_CONFLICT)

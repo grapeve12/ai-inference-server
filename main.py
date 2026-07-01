@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 
 from src.db.base import Base
 from src.db.session import engine
+from src.logging_config import setup_logging
 
 from src.models.user import User
 from src.models.job import Job
@@ -13,6 +14,7 @@ from src.routers.job import router as job_router
 
 from src.exceptions import AppError
 
+setup_logging()
 Base.metadata.create_all(engine)
 
 app = FastAPI()

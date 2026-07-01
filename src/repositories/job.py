@@ -29,6 +29,12 @@ class JobRepository:
         self.db.refresh(job)
         return job
 
+    def increment_retry_count(self, job: Job) -> Job:
+        job.retry_count += 1
+        self.db.commit()
+        self.db.refresh(job)
+        return job
+
     def delete(self, job: Job) -> None:
         self.db.delete(job)
         self.db.commit()

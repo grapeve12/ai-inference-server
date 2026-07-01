@@ -16,6 +16,17 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7
+    container_name: ai-job-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   api:
     image: python:3.13-slim
     container_name: ai-inference-server
@@ -23,12 +34,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ai_job_db
       DB_USER: postgres
       DB_PASSWORD: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
     ports:
       - "8000:8000"
     volumes:
@@ -36,6 +51,29 @@ services:
     command: >
       sh -c "pip install --no-cache-dir -e . &&
       uvicorn main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app"
+    restart: unless-stopped
+
+  worker:
+    image: python:3.13-slim
+    container_name: ai-inference-worker
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ai_job_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    volumes:
+      - .:/app
+    command: >
+      sh -c "pip install --no-cache-dir -e . && python worker.py"
     restart: unless-stopped
 
 volumes:
