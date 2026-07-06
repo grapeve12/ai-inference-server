@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 
 from sqlalchemy import ForeignKey
@@ -31,3 +32,18 @@ class Job(Base):
     status: Mapped[str]
 
     retry_count: Mapped[int] = mapped_column(default=0)
+
+    # Job 생성 시점. Row 생성과 동시에 자동으로 채워진다.
+    created_at: Mapped[datetime | None] = mapped_column(
+        nullable=True, default=datetime.now
+    )
+
+    # RUNNING 상태로 전환되는 시점. JobService에서 상태 전이 시 채워진다.
+    started_at: Mapped[datetime | None] = mapped_column(
+        nullable=True, default=None
+    )
+
+    # COMPLETED 상태로 전환되는 시점. JobService에서 상태 전이 시 채워진다.
+    completed_at: Mapped[datetime | None] = mapped_column(
+        nullable=True, default=None
+    )

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from src.models.job import Job, JobStatus
@@ -23,8 +25,18 @@ class JobRepository:
         self.db.refresh(job)
         return job
 
-    def update_status(self, job: Job, status: JobStatus) -> Job:
+    def update_status(
+        self,
+        job: Job,
+        status: JobStatus,
+        started_at: datetime | None = None,
+        completed_at: datetime | None = None,
+    ) -> Job:
         job.status = status
+        if started_at is not None:
+            job.started_at = started_at
+        if completed_at is not None:
+            job.completed_at = completed_at
         self.db.commit()
         self.db.refresh(job)
         return job

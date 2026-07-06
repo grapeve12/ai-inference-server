@@ -17,4 +17,4 @@ def setup_logging() -> None:
 
     # SQLAlchemy SQL 쿼리 로그를 억제한다.
     # 쿼리를 확인하려면 이 레벨을 DEBUG로 변경한다.
-    logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)
+    logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)

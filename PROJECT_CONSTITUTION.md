@@ -325,9 +325,12 @@ FastAPI 기초 및 CRUD
 
 신뢰성 향상
 
-* RabbitMQ
-* Retry Queue
-* Dead Letter Queue
+* Worker 복구
+* Idempotency
+* Job Cancellation
+* Timeout
+* Retry 전략 개선(Exponential Backoff)
+* Advanced (선택) — RabbitMQ로 Queue 구현 비교
 
 ---
 

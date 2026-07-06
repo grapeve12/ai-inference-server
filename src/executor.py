@@ -1,5 +1,6 @@
 # Executes a single Job: simulates inference and handles retry logic via re-enqueueing.
 import logging
+import os
 import time
 
 from src.models.job import JobStatus
@@ -13,7 +14,10 @@ logger = logging.getLogger(__name__)
 # retry_count가 이 값을 초과하면 FAILED 처리한다.
 MAX_RETRIES = 3
 
-INFERENCE_SIMULATION_SECONDS = 2
+PROCESSING_TIME_SECONDS = float(os.getenv("PROCESSING_TIME_SECONDS", "10"))
+
+# BENCHMARK_MODE=true: 실패 시 재시도 없이 즉시 FAILED 처리 (BackgroundTasks와 동일 조건으로 비교하기 위함).
+BENCHMARK_MODE = os.getenv("BENCHMARK_MODE", "false").lower() == "true"
 
 
 class JobExecutor:
@@ -28,14 +32,18 @@ class JobExecutor:
 
         try:
             # AI 추론 시뮬레이션: 실제 모델 호출로 교체 예정
-            time.sleep(INFERENCE_SIMULATION_SECONDS)
+            time.sleep(PROCESSING_TIME_SECONDS)
 
             service.update_job(job_id, JobUpdate(status=JobStatus.COMPLETED))
             logger.info(f"Job {job_id} 완료")
 
         except Exception as e:
             logger.error(f"Job {job_id} 실행 실패: {e}")
-            self._handle_failure(job_id, service)
+            if BENCHMARK_MODE:
+                logger.warning(f"Job {job_id} BENCHMARK_MODE: 재시도 없이 즉시 FAILED 처리합니다.")
+                service.update_job(job_id, JobUpdate(status=JobStatus.FAILED))
+            else:
+                self._handle_failure(job_id, service)
 
     def _handle_failure(self, job_id: int, service: JobService) -> None:
         """재시도 횟수를 확인하여 재큐잉하거나 FAILED 처리한다.

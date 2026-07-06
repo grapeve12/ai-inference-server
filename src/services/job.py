@@ -1,4 +1,6 @@
 # Handles business logic for Job resources, including state transition validation.
+from datetime import datetime
+
 from src.models.job import Job, JobStatus
 from src.pubsub.job_event_publisher import JobEventPublisher
 from src.queue.base import JobQueue
@@ -46,7 +48,17 @@ class JobService:
         current_status = JobStatus(job.status)
         validate_transition(current_status, data.status)
 
-        updated = self.job_repo.update_status(job, data.status)
+        # 벤치마크 분석을 위해 RUNNING/COMPLETED/FAILED 진입 시점을 기록한다.
+        started_at = datetime.now() if data.status == JobStatus.RUNNING else None
+        completed_at = (
+            datetime.now()
+            if data.status in (JobStatus.COMPLETED, JobStatus.FAILED)
+            else None
+        )
+
+        updated = self.job_repo.update_status(
+            job, data.status, started_at=started_at, completed_at=completed_at
+        )
 
         if self.publisher is not None:
             self.publisher.publish(job_id, data.status)
