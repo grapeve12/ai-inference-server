@@ -6,8 +6,8 @@ from src.db.base import Base
 from src.db.session import engine
 from src.logging_config import setup_logging
 
-from src.models.user import User
-from src.models.job import Job
+from src.models.user import User  # noqa: F401 (registers model with Base metadata)
+from src.models.job import Job  # noqa: F401 (registers model with Base metadata)
 
 from src.routers.user import router as user_router
 from src.routers.job import router as job_router
